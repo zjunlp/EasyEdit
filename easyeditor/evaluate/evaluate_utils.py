@@ -93,12 +93,13 @@ Just return the letters "A" or "B", with no text around it.
     )
 
     completion = client.chat.completions.create(
-        model="deepseek-chat",
+        model="deepseek-flash",
         messages=[
             {"role": "system", "content": ""},
             {"role": "user", "content": content}
         ],
-        temperature=0.0
+        temperature=0.0,
+        extra_body={"thinking": {"type": "disabled"}}
     )
     llm_ans = completion.choices[0].message.content
     llm_score = 1.0 if llm_ans == "A" else 0.0
