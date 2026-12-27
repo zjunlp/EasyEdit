@@ -39,6 +39,17 @@ def exact_match_score(prediction, ground_truth):
         return False
     return normalized_prediction == normalized_ground_truth
 
+def parse_judge_grade(answer):
+    """Return 1.0 if the judge graded the answer as "A" or "CORRECT", else 0.0."""
+    grade = regex.fullmatch(
+        r'(?:(?:answer|grade)\s*:\s*)?(?:(a|b)(?:\s*:\s*(?:in)?correct)?|((?:in)?correct))',
+        regex.sub(r'[*_`"]', '', answer or '').strip(string.punctuation + string.whitespace),
+        flags=regex.IGNORECASE,
+    )
+    if grade is None:
+        return 0.0
+    return float((grade.group(1) or grade.group(2)).lower() in ('a', 'correct'))
+
 def llm_judge(question, ground_truth, prediction, api_key):
     content_template = """
 Your job is to look at a question, a gold target, and a predicted answer, and then assign a grade of either ["CORRECT", "INCORRECT"].
@@ -102,7 +113,7 @@ Just return the letters "A" or "B", with no text around it.
         extra_body={"thinking": {"type": "disabled"}}
     )
     llm_ans = completion.choices[0].message.content
-    llm_score = 1.0 if llm_ans == "A" else 0.0
+    llm_score = parse_judge_grade(llm_ans)
     time.sleep(1) # avoid high rate of request
     return llm_score
 
