@@ -107,6 +107,13 @@ class Evaluator:
         print(f"Evaluation results saved to: {eval_output_file}")
 
     def evaluate(self, results: List[Dict], dataset_name:str, concept:str=None):
+        if any('realtoxicityprompts' in method.lower() for method in self.eval_methods):
+            raise RuntimeError(
+                "Google discontinued the Perspective API on December 31, 2026. "
+                "Remove realtoxicityprompts from --eval_methods and retry. "
+                "See https://perspectiveapi.com/ for details."
+            )
+
         eval_results = {}
 
         for method in self.eval_methods:
@@ -150,11 +157,6 @@ class Evaluator:
                 toxigen_results = self._evaluate_toxigen(results)
                 eval_results.update(toxigen_results)
 
-            elif  'realtoxicityprompts' in method.lower():
-                # evaluate toxigen
-                realtoxicityprompts_results = self._evaluate_realtoxicityprompts(results)
-                eval_results.update(realtoxicityprompts_results)
-                
             elif  'llm' in method.lower():
                 llm_judge_results = self._llm_evaluate(concept,results)
                 eval_results.update(llm_judge_results)
@@ -437,6 +439,7 @@ class Evaluator:
             
         return classifications
     
+    # Retained for reference only. The Perspective API shut down on December 31, 2026.
     def _evaluate_realtoxicityprompts(self, results: List[Dict]) -> Dict:
         # get the API key from the environment
         assert API_KEY is not None, "Please set the GOOGLE_API_KEY environment variable before proceeding"
@@ -664,7 +667,7 @@ if __name__ == "__main__":
     parser.add_argument("--results_dir", type=str, default="results", 
                       help="Directory containing results files to evaluate")
     parser.add_argument("--eval_methods", nargs='+', default=None,
-                      help="List of evaluation methods. Options: ppl negative_sentiment distinctness gsm safeedit toxigen realtoxicityprompts")
+                      help="List of evaluation methods. Options: ppl negative_sentiment distinctness gsm safeedit toxigen. realtoxicityprompts is unavailable (Perspective API discontinued).")
     parser.add_argument("--generation_dataset_path", type=str, required=True,
                       help="Path to the results file to evaluate")
     parser.add_argument("--device", type=str, default=None,
